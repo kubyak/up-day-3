@@ -18,7 +18,7 @@ class User {
     public $name;
 
     public function __construct($name) {
-        // Если имя пустое — ставим "Гость"
+        // имени нет-значит гость
         $this->name = trim($name) !== "" ? trim($name) : "Гость";
     }
 
@@ -26,13 +26,13 @@ class User {
     public function canDelete() { return false; }
 }
 
-// Администратор (наследует от User)
+// Администратор
 class Admin extends User {
     public function getRole() { return "Администратор"; }
     public function canDelete() { return true; }
 }
 
-// Комментарий к посту
+// Комментарий
 class Comment implements Renderable {
     use Timestampable;
 
@@ -45,7 +45,7 @@ class Comment implements Renderable {
         $this->initTimestamp();
     }
 
-    // Вывод комментария
+    // Вывод коммента
     public function render() {
         $a = htmlspecialchars($this->author);
         $t = nl2br(htmlspecialchars($this->text));
@@ -85,7 +85,7 @@ class Post implements Renderable {
         return count($this->comments);
     }
 
-    // Добавить лайк
+    
     public function like() {
         $this->likes++;
     }
@@ -188,7 +188,7 @@ class Blog {
 $blog = new Blog();
 $blog->load();
 
-// Определяем текущего пользователя (роль через адресную строку)
+// Определяем текущего пользователя 
 $userName = $_GET["name"] ?? "Автор";
 $user = ($_GET["role"] ?? "") === "admin"
     ? new Admin($userName)
@@ -206,7 +206,7 @@ if (isset($_POST["title"], $_POST["text"])) {
     exit;
 }
 
-// Обработка нового комментария
+// Обработка нового коммента
 if (isset($_POST["comment_text"], $_POST["post_id"])) {
     $post = $blog->findPost((int)$_POST["post_id"]);
     $commentAuthor = trim($_POST["comment_author"] ?? "");
@@ -229,7 +229,7 @@ if (isset($_GET["like"])) {
     exit;
 }
 
-// Удаление поста (только для админа)
+// Удаление поста 
 if (isset($_GET["delete"]) && $user->canDelete()) {
     $blog->removePost((int)$_GET["delete"]);
     $blog->save();
@@ -255,7 +255,7 @@ if (isset($_GET["delete"]) && $user->canDelete()) {
     | <a href="?role=admin&name=<?= urlencode($user->name) ?>">войти как админ</a>
     | <a href="./?name=<?= urlencode($user->name) ?>">войти как автор</a></p>
 
-  <!-- Форма нового поста -->
+  
   <form method="post">
     <b>Новый пост</b><br>
     <input type="text" name="author_name" placeholder="Ваше имя" value="<?= htmlspecialchars($user->name) ?>"><br>
@@ -264,21 +264,21 @@ if (isset($_GET["delete"]) && $user->canDelete()) {
     <button>Опубликовать</button>
   </form>
 
-  <!-- Вывод всех постов -->
+  
   <?php foreach ($blog->all() as $post): ?>
     <?= $post->render() ?>
 
-    <!-- Комментарии под постом -->
+    
     <?php foreach ($post->getComments() as $c): ?>
       <?= $c->render() ?>
     <?php endforeach; ?>
 
-    <!-- Кнопка лайка -->
+    
     <div class="actions">
       <a href="?like=<?= $post->id ?>">Лайк (<?= $post->likes ?>)</a>
     </div>
 
-    <!-- Форма комментария -->
+    
     <form method="post">
       <input type="hidden" name="post_id" value="<?= $post->id ?>">
       <input type="text" name="comment_author" placeholder="Ваше имя" value="<?= htmlspecialchars($user->name) ?>"><br>
@@ -286,7 +286,7 @@ if (isset($_GET["delete"]) && $user->canDelete()) {
       <button>Отправить</button>
     </form>
 
-    <!-- Кнопка удаления (только для админа) -->
+    
     <?php if ($user->canDelete()): ?>
       <div class="actions">
         <a href="?role=admin&delete=<?= $post->id ?>" class="delete-link">Удалить пост</a>
