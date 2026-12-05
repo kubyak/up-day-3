@@ -1,4 +1,5 @@
 <?php
+// Трейт для даты создания
 trait Timestampable {
     public $createdAt;
 
@@ -7,14 +8,17 @@ trait Timestampable {
     }
 }
 
+// Интерфейс для вывода на страницу
 interface Renderable {
     public function render();
 }
 
+// Обычный пользователь
 class User {
     public $name;
 
     public function __construct($name) {
+        // Если имя пустое — ставим "Гость"
         $this->name = trim($name) !== "" ? trim($name) : "Гость";
     }
 
@@ -22,11 +26,13 @@ class User {
     public function canDelete() { return false; }
 }
 
+// Администратор (наследует от User)
 class Admin extends User {
     public function getRole() { return "Администратор"; }
     public function canDelete() { return true; }
 }
 
+// Комментарий к посту
 class Comment implements Renderable {
     use Timestampable;
 
@@ -39,6 +45,7 @@ class Comment implements Renderable {
         $this->initTimestamp();
     }
 
+    // Вывод комментария
     public function render() {
         $a = htmlspecialchars($this->author);
         $t = nl2br(htmlspecialchars($this->text));
@@ -47,6 +54,7 @@ class Comment implements Renderable {
     }
 }
 
+// Пост в блоге
 class Post implements Renderable {
     use Timestampable;
 
@@ -77,10 +85,12 @@ class Post implements Renderable {
         return count($this->comments);
     }
 
+    // Добавить лайк
     public function like() {
         $this->likes++;
     }
 
+    // Вывод поста
     public function render() {
         $t = htmlspecialchars($this->title);
         $a = htmlspecialchars($this->author);
@@ -94,16 +104,19 @@ class Post implements Renderable {
     }
 }
 
+// Коллекция постов + сохранение в JSON
 class Blog {
     private $posts = [];
     private $file = "blog.json";
 
+    // Новый пост — в начало списка
     public function addPost(Post $p) {
         array_unshift($this->posts, $p);
     }
 
     public function all() { return $this->posts; }
 
+    // Следующий свободный id
     public function nextId() {
         $max = 0;
         foreach ($this->posts as $p) {
@@ -112,6 +125,7 @@ class Blog {
         return $max + 1;
     }
 
+    // Найти пост по id
     public function findPost($id) {
         foreach ($this->posts as $p) {
             if ($p->id === $id) return $p;
@@ -119,12 +133,14 @@ class Blog {
         return null;
     }
 
+    // Удалить пост
     public function removePost($id) {
         $this->posts = array_values(array_filter(
             $this->posts, fn($p) => $p->id !== $id
         ));
     }
 
+    // Сохранить в JSON-файл
     public function save() {
         $data = [];
         foreach ($this->posts as $p) {
@@ -150,6 +166,7 @@ class Blog {
             json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     }
 
+    // Загрузить из JSON-файла
     public function load() {
         if (!file_exists($this->file)) return;
         $data = json_decode(file_get_contents($this->file), true);
@@ -167,14 +184,17 @@ class Blog {
     }
 }
 
+// Загружаем блог
 $blog = new Blog();
 $blog->load();
 
+// Определяем текущего пользователя (роль через адресную строку)
 $userName = $_GET["name"] ?? "Автор";
 $user = ($_GET["role"] ?? "") === "admin"
     ? new Admin($userName)
     : new User($userName);
 
+// Обработка нового поста
 if (isset($_POST["title"], $_POST["text"])) {
     $authorName = trim($_POST["author_name"] ?? "");
     if (trim($_POST["title"]) !== "" && trim($_POST["text"]) !== "") {
@@ -186,6 +206,7 @@ if (isset($_POST["title"], $_POST["text"])) {
     exit;
 }
 
+// Обработка нового комментария
 if (isset($_POST["comment_text"], $_POST["post_id"])) {
     $post = $blog->findPost((int)$_POST["post_id"]);
     $commentAuthor = trim($_POST["comment_author"] ?? "");
@@ -197,6 +218,7 @@ if (isset($_POST["comment_text"], $_POST["post_id"])) {
     exit;
 }
 
+// Обработка лайка
 if (isset($_GET["like"])) {
     $post = $blog->findPost((int)$_GET["like"]);
     if ($post) {
@@ -207,6 +229,7 @@ if (isset($_GET["like"])) {
     exit;
 }
 
+// Удаление поста (только для админа)
 if (isset($_GET["delete"]) && $user->canDelete()) {
     $blog->removePost((int)$_GET["delete"]);
     $blog->save();
@@ -232,6 +255,7 @@ if (isset($_GET["delete"]) && $user->canDelete()) {
     | <a href="?role=admin&name=<?= urlencode($user->name) ?>">войти как админ</a>
     | <a href="./?name=<?= urlencode($user->name) ?>">войти как автор</a></p>
 
+  <!-- Форма нового поста -->
   <form method="post">
     <b>Новый пост</b><br>
     <input type="text" name="author_name" placeholder="Ваше имя" value="<?= htmlspecialchars($user->name) ?>"><br>
@@ -240,17 +264,21 @@ if (isset($_GET["delete"]) && $user->canDelete()) {
     <button>Опубликовать</button>
   </form>
 
+  <!-- Вывод всех постов -->
   <?php foreach ($blog->all() as $post): ?>
     <?= $post->render() ?>
 
+    <!-- Комментарии под постом -->
     <?php foreach ($post->getComments() as $c): ?>
       <?= $c->render() ?>
     <?php endforeach; ?>
 
+    <!-- Кнопка лайка -->
     <div class="actions">
       <a href="?like=<?= $post->id ?>">Лайк (<?= $post->likes ?>)</a>
     </div>
 
+    <!-- Форма комментария -->
     <form method="post">
       <input type="hidden" name="post_id" value="<?= $post->id ?>">
       <input type="text" name="comment_author" placeholder="Ваше имя" value="<?= htmlspecialchars($user->name) ?>"><br>
@@ -258,6 +286,7 @@ if (isset($_GET["delete"]) && $user->canDelete()) {
       <button>Отправить</button>
     </form>
 
+    <!-- Кнопка удаления (только для админа) -->
     <?php if ($user->canDelete()): ?>
       <div class="actions">
         <a href="?role=admin&delete=<?= $post->id ?>" class="delete-link">Удалить пост</a>
