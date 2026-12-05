@@ -1,8 +1,10 @@
 <?php
+// Интерфейс для вывода карточки на страницу
 interface Renderable {
     public function render();
 }
 
+// Абстрактный класс — общий для всех изданий
 abstract class MediaItem {
     public $title;
     public $year;
@@ -101,9 +103,7 @@ class Library {
         $this->items[] = $item;
     }
 
-    public function all() {
-        return $this->items;
-    }
+    public function all() { return $this->items; }
 
     public function getByIndex($i) {
         return $this->items[$i] ?? null;
@@ -117,9 +117,7 @@ class Library {
         return $result;
     }
 
-    public function count() {
-        return count($this->items);
-    }
+    public function count() { return count($this->items); }
 
     public function save() {
         $data = [];
@@ -168,7 +166,7 @@ class Library {
 $lib = new Library();
 $lib->load();
 
-// добавление издания
+// Обработка формы добавления издания
 if (isset($_POST["title"], $_POST["year"], $_POST["kind"])) {
     $title = trim($_POST["title"]);
     $year  = (int)$_POST["year"];
@@ -187,7 +185,7 @@ if (isset($_POST["title"], $_POST["year"], $_POST["kind"])) {
     }
 }
 
-// выдача / возврат
+// Обработка выдачи/возврата
 if (isset($_GET["borrow"])) {
     $idx = (int)$_GET["borrow"];
     $item = $lib->getByIndex($idx);
