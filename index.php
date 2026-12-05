@@ -4,7 +4,7 @@ interface Renderable {
     public function render();
 }
 
-// Абстрактный класс — общий для всех изданий
+// Абстрактный класс для всех изданий
 abstract class MediaItem {
     public $title;
     public $year;
