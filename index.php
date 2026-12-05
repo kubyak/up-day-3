@@ -92,7 +92,7 @@ class Post implements Renderable {
 
     // Вывод поста
     public function render() {
-        $t = htmlspecialchars($this->title);
+        $t = htmlspecialchars($this->title);  //htmlspecialchars-функция-переводчик, превращает опасные HTML-символы в безопасный текст.
         $a = htmlspecialchars($this->author);
         $x = nl2br(htmlspecialchars($this->text));
         $html  = "<div class='post'><h2>$t</h2>";
